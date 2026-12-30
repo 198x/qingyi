@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>轻译｜英文网页，中英对照读</title>
+  <meta name="description" content="轻译是一款开源的 Chrome 网页翻译扩展，保留英文原文，逐段显示简体中文译文。支持右键划词、Chrome 本地翻译、Apple、DeepSeek 和自定义接口。">
+  <meta name="theme-color" content="#f8fbf7">
+  <link rel="canonical" href="https://qingyi.8600.cn/">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="site.js" defer></script>
+</head>
+<body id="top">
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="gh" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.11.79-.25.79-.56v-2.18c-3.23.7-3.91-1.37-3.91-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.17.08 1.79 1.2 1.79 1.2 1.04 1.78 2.72 1.27 3.39.97.11-.75.41-1.27.74-1.56-2.58-.3-5.29-1.29-5.29-5.75 0-1.27.45-2.31 1.2-3.12-.12-.3-.52-1.48.11-3.08 0 0 .98-.32 3.2 1.19a11.1 11.1 0 0 1 5.83 0c2.22-1.51 3.19-1.19 3.19-1.19.64 1.6.24 2.78.12 3.08a4.5 4.5 0 0 1 1.2 3.12c0 4.47-2.72 5.45-5.31 5.74.42.36.79 1.07.79 2.16v3.2c0 .31.21.68.8.56A11.6 11.6 0 0 0 12 .7Z"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+  <symbol id="ext" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M6 9l2 .4M6 13l2 .4M16 9.4l2-.4m-2 4.4 2-.4"/></symbol>
+  <symbol id="mouse" viewBox="0 0 24 24"><path d="M9 9l12 5-5 1.8-1.8 5.2zM4 4l2 2m5-4v3M2 11h3m0 6 2-2M15 7l2-2"/></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 3.5 5v6c0 5 3 8 8.5 11 5.5-3 8.5-6 8.5-11V5zM8.5 11.5l2.5 2.6 4.8-5.1"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 4V3H6a3 3 0 0 0-3 3v9h1"/></symbol>
+</svg>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="#top" aria-label="轻译首页"><img src="assets/logo.svg" width="38" height="38" alt="">轻译</a>
+    <nav aria-label="主导航"><a href="#features">功能亮点</a><a href="#install">安装指南</a><a href="#faq">常见问题</a></nav>
+    <a class="github" href="https://github.com/198x/qingyi" target="_blank" rel="noopener"><svg><use href="#gh"/></svg>GitHub<svg class="external"><use href="#ext"/></svg></a>
+  </div>
+</header>
+<main>
+  <section class="hero">
+    <div class="wrap intro">
+      <div class="pitch">
+        <a class="version" href="https://github.com/198x/qingyi/releases/tag/v1.2.0" target="_blank" rel="noopener"><i></i>v1.2.0<span></span>新增右键划词翻译<svg><use href="#arrow"/></svg></a>
+        <h1>英文网页，<br><em>中英对照读<svg viewBox="0 0 324 20" preserveAspectRatio="none" aria-hidden="true"><path d="M4 16 Q136 -6 320 11 Q150 5 6 19Z" fill="#95d8b1" stroke="none"/></svg></em>。</h1>
+        <p>轻译是一款开源的 Chrome 翻译扩展。可以逐段对照阅读，也能选中一句，右键查看中文。</p>
+        <div class="actions">
+          <a class="primary" href="./downloads/qingyi-lite-1.2.0-win-mac.zip" download><svg><use href="#download"/></svg>下载轻译</a>
+          <a class="guide" href="#install">安装指南<svg><use href="#arrow"/></svg></a>
+        </div>
+        <div class="compat">Chrome 138+ <b>·</b> Windows / macOS <b>·</b> ZIP 62 KB</div>
+      </div>
+      <div class="preview" aria-label="阅读效果演示">
+        <div class="browser">
+          <div class="toolbar">
+            <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="modes" role="group" aria-label="切换阅读示例">
+              <button type="button" data-mode="original" aria-pressed="false">原文</button>
+              <button type="button" data-mode="both" aria-pressed="true">双语对照</button>
+              <button type="button" data-mode="select" aria-pressed="false">划词翻译</button>
+            </div>
+          </div>
+          <article lang="en" data-view="both" aria-live="polite">
+            <img class="lake" src="assets/lake.webp" alt="晨雾中的山林和湖上独木舟" fetchpriority="high" width="1560" height="520">
+            <div class="story">
+              <h2>A Morning by the Lake</h2>
+              <div class="translation title" lang="zh-CN">湖畔的清晨</div>
+              <p>A canoe glides across the water. The mountains slowly <mark>emerge from the mist</mark> as the sun rises.</p>
+              <p class="translation" lang="zh-CN">独木舟划过湖面。太阳升起，群山渐渐从晨雾中显现。</p>
+              <div class="selection" lang="zh-CN"><span><img src="assets/logo.svg" width="17" height="17" alt="">轻译 <small>划词示例</small></span>从雾中显现</div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="features" aria-label="功能亮点" class="wrap features">
+    <div><span class="icon"><svg><use href="#book"/></svg></span><h2>整页双语对照</h2><p>译文紧跟每段英文，滚动时继续翻译。按 <span style="white-space:nowrap"><kbd>Alt</kbd> + <kbd>Q</kbd></span> 随时还原。</p></div>
+    <div><span class="icon"><svg><use href="#mouse"/></svg></span><h2>选中，右键翻译</h2><p>选中一个词或一段话，译文就显示在旁边。支持一键复制，按 <kbd>Esc</kbd> 关闭。</p></div>
+    <div><span class="icon"><svg><use href="#shield"/></svg></span><h2>默认在本机翻译</h2><p>使用 Chrome 内置翻译，无需 API Key。本地不可用时，不会自动改用云端。</p></div>
+  </section>
+  <section id="install" class="install">
+    <div class="wrap install-grid">
+      <div><span class="tag">安装指南</span><h2>三步，开始双语阅读</h2>
+      <p>Windows 和 Mac 共用一个安装包。<br>使用 Chrome 本地翻译，无需另装组件。</p>
+      <a class="primary" href="./downloads/qingyi-lite-1.2.0-win-mac.zip" download><svg><use href="#download"/></svg>下载安装包</a></div>
+      <ol>
+        <li><h3>解压轻译，保留文件夹</h3><p>把安装包解压到固定位置。安装后请勿移动或删除其中的 <code>extension</code> 文件夹。</p></li>
+        <li><h3>打开 Chrome 扩展程序页</h3><p>复制下方地址到 Chrome 地址栏并回车，打开右上角的「开发者模式」。</p>
+        <button id="copyAddress" type="button" aria-label="复制 Chrome 扩展程序页地址"><code>chrome://extensions/</code><span><svg><use href="#copy"/></svg><span aria-live="polite">复制</span></span></button></li>
+        <li><h3>加载扩展，打开英文网页</h3><p>点击「加载未打包的扩展程序」或「加载已解压的扩展程序」，选择 <code>extension</code> 文件夹。打开英文网页，点击轻译即可翻译。</p></li>
+      </ol>
+    </div>
+  </section>
+  <section class="wrap faq" id="faq">
+    <div><span class="tag">常见问题</span><h2>使用轻译</h2></div>
+    <div class="questions">
+      <details><summary>使用轻译需要付费吗？</summary><p>扩展免费开源，默认的 Chrome 本地翻译无需 API Key。第一次使用时可能需要联网下载语言包。自行选择 DeepSeek 或其他 API 后，服务商可能按用量收费。</p></details>
+      <details><summary>第一次翻译时，为什么需要启用语言包？</summary><p>请在桌面版 Chrome 138 或更新版本中打开 HTTPS 英文网页。看到「启用 Chrome 英中翻译」时，点击它并等待语言包就绪。换到新网站后，浏览器可能再次请求点击。浏览器内置页面、扩展商店和 PDF 暂不支持。</p></details>
+      <details><summary>怎样切换翻译引擎？</summary><p>打开轻译面板，选择 DeepSeek 或自定义接口，填写模型名和 API Key。自定义接口需兼容 OpenAI Chat Completions。测试通过后保存。整页翻译中切换引擎，请先还原再重新翻译。</p></details>
+      <details><summary>Mac 上可以用 Apple 系统翻译吗？</summary><p>Mac 默认也用 Chrome 本地翻译。可选的 Apple 系统翻译需要 macOS 26 及以上、已下载的英中语言包和本机组件。该组件尚未在 Mac 真机验证，请先阅读<a href="https://github.com/198x/qingyi/blob/main/macOS/README.md" target="_blank" rel="noopener">安装说明</a>。</p></details>
+      <details><summary>如何快速翻译或还原网页？</summary><p>Windows 按 <kbd>Alt</kbd> + <kbd>Q</kbd>，Mac 按 <kbd>Option</kbd> + <kbd>Q</kbd>。快捷键被占用时，可以在 Chrome 扩展程序的「键盘快捷键」中修改。只翻译一段时，选中英文并右键选择「轻译 · 翻译选中文本」。</p></details>
+      <details id="privacy"><summary>网页内容和 Key 会发到哪里？</summary><p>默认的 Chrome 本地模式在设备上处理正文。选择云端后，待翻译的段落或选区将随认证信息发给你指定的接口。Key 存在本机扩展存储中，未额外加密，可在面板清除。请勿在敏感页面使用云端翻译。本站无第三方统计或跟踪脚本。</p></details>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap bar">
+  <a class="brand" href="#top"><img src="assets/logo.svg" width="28" height="28" alt="">轻译</a>
+  <span>基于 <a href="https://github.com/fishjar/kiss-translator">KISS Translator</a> 开发 · <a href="https://github.com/198x/qingyi/blob/main/LICENSE">GPL-3.0</a></span>
+  <a href="#privacy">隐私说明</a><a href="https://github.com/198x/qingyi/issues">反馈问题</a><a href="https://github.com/198x/qingyi">GitHub ↗</a>
+</div></footer>
+</body>
+</html>

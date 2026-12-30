@@ -1,0 +1,9 @@
+.work/
+node_modules/
+*.zip
+!website/downloads/qingyi-lite-1.2.0-win-mac.zip
+.env*
+.DS_Store
+Thumbs.db
+*.pem
+*.key

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>轻译</title>
+  <link rel="stylesheet" href="popup.css">
+  <script src="popup.js" type="module"></script>
+</head>
+<body>
+<header>
+  <img src="icons/logo.svg" width="34" height="34" alt="">
+  <h1>轻译</h1><span class="subtitle">双语阅读</span>
+  <kbd id="shortcut" title="翻译或还原">Alt + Q</kbd>
+</header>
+<main>
+  <section class="languages" aria-label="翻译方向">
+    <strong>英语</strong>
+    <svg viewBox="0 0 24 24"><path d="M3 12h18m-6-6 6 6-6 6"/></svg>
+    <strong>简体中文</strong>
+  </section>
+  <button id="toggle" class="primary" disabled>
+    <svg viewBox="0 0 24 24"><path d="M3 5h12M9 2v3m3 0C11 11 8 14 3 16m2-8q2 5 6 7m1 6 5-12 5 12m-8-4h6"/></svg>
+    <span id="action">翻译当前页</span>
+  </button>
+  <div id="notice" role="status" aria-live="polite"></div>
+  <div class="row">
+    <h2>翻译引擎</h2><span id="state"></span>
+  </div>
+  <div class="switch">
+    <button id="local" aria-pressed="true">Chrome</button>
+    <button id="apple" aria-pressed="false" hidden>Apple</button>
+    <button id="deepseek" aria-pressed="false">DeepSeek</button>
+    <button id="custom" aria-pressed="false">自定义</button>
+  </div>
+  <section id="offline">
+    <div class="row"><strong id="localTitle">Chrome 本地翻译</strong><small>无需 Key</small></div>
+    <p id="localHelp">首次使用可能需要下载英中语言包。若网页底部出现启用按钮，点击即可继续。</p>
+    <div id="macInfo" hidden>
+      <small>本机扩展 ID</small>
+      <code id="extId"></code>
+      <button id="appleTest">测试 Apple 翻译</button>
+    </div>
+    <button id="useLocal" hidden>设为默认引擎</button>
+  </section>
+  <form id="config" autocomplete="off" hidden>
+    <div id="endpoint" hidden>
+      <label for="url">API 地址 <small>OpenAI 兼容</small></label>
+      <input id="url" type="url" placeholder="https://api.example.com/v1" spellcheck="false">
+    </div>
+    <label for="model">模型名称</label>
+    <input id="model" placeholder="填写模型 ID" spellcheck="false">
+    <div class="row">
+      <label for="key">API Key</label>
+      <a id="getkey" href="https://platform.deepseek.com/api_keys" target="_blank" rel="noreferrer">获取 Key ↗</a>
+      <button type="button" id="remove" hidden>清除配置</button>
+    </div>
+    <div class="secret">
+      <input id="key" type="password" autocomplete="new-password" spellcheck="false" placeholder="粘贴 API Key">
+      <button id="eye" type="button" title="显示输入的 Key" aria-label="显示输入的 Key">
+        <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path id="slash" d="M3 3l18 18"/></svg>
+      </button>
+    </div>
+    <div class="actions">
+      <button id="probe" type="button">测试连接</button>
+      <button id="save" type="submit">保存设置</button>
+    </div>
+  </form>
+</main>
+<footer>
+  <svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>
+  <span id="privacy">正文在设备上翻译，不自动切换云端服务</span>
+  <span id="cloud" hidden>Key 仅存本机，翻译时将正文发往 <b id="host"></b></span>
+</footer>
+</body>
+</html>

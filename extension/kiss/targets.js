@@ -1,0 +1,478 @@
+// Adapted from KISS Translator v2.2.10, Gabe & contributors (GPL-3.0).
+// Modified 2026-12-20 for 轻译. See NOTICE.md for upstream paths and changes.
+(() => {
+  // Shared, read-only traversal. The runtime attaches observers in `visit`;
+  // the editor only collects nodes. Neither traversal creates translation DOM.
+
+  // Not page prose. Kept even when the built-in ignore list is omitted
+  // (manual selectors, scan-all, and plain-text mode).
+  const NON_CONTENT_SELECTOR =
+    "script, style, noscript, template, textarea, iframe";
+
+  // Only used when the DOM implementation supplies no computed display value.
+  const BLOCK_LAYOUT_TAGS = new Set([
+    "ADDRESS",
+    "ARTICLE",
+    "ASIDE",
+    "BLOCKQUOTE",
+    "CANVAS",
+    "DD",
+    "DIV",
+    "DL",
+    "DT",
+    "FIELDSET",
+    "FIGCAPTION",
+    "FIGURE",
+    "FOOTER",
+    "FORM",
+    "H1",
+    "H2",
+    "H3",
+    "H4",
+    "H5",
+    "H6",
+    "HEADER",
+    "HR",
+    "LI",
+    "MAIN",
+    "NAV",
+    "NOSCRIPT",
+    "OL",
+    "P",
+    "PRE",
+    "SECTION",
+    "TABLE",
+    "TFOOT",
+    "UL",
+    "VIDEO",
+  ]);
+
+  // Layout and content policy are independent: an ignored inline node is not a
+  // paragraph boundary, and an atomic inline box does not expose internal blocks.
+  function getNodeLayout(node) {
+    if (node?.nodeType === 11) return "contents";
+    if (node?.nodeType !== 1) return "inline";
+    const win = node.ownerDocument?.defaultView || window;
+    const display = win.getComputedStyle(node).display;
+    if (display === "none") return "hidden";
+    if (display === "contents") return "contents";
+    if (!display)
+      return BLOCK_LAYOUT_TAGS.has(node.tagName.toUpperCase())
+        ? "block"
+        : "inline";
+    if (display === "inline" || display === "inline flow") return "inline";
+    if (
+      display.startsWith("inline") ||
+      display.startsWith("ruby") ||
+      display === "math"
+    )
+      return "atomic";
+    return "block";
+  }
+
+  function isInlineHidden(node) {
+    if (node?.nodeType !== 1) return false;
+    const win = node.ownerDocument?.defaultView || window;
+    return win.getComputedStyle(node).display === "none";
+  }
+
+  function isInInlineHidden(node, readLayout) {
+    let current = node?.nodeType === 3 ? node.parentNode : node;
+    while (current) {
+      if (readLayout ? readLayout(current) === "hidden" : isInlineHidden(current))
+        return true;
+      current = current.parentNode || current.host;
+    }
+    return false;
+  }
+
+  // CSS white-space / white-space-collapse 中保留换行且保留普通空格的取值
+  const PRESERVE_ALL_WHITE_SPACE = new Set([
+    "pre",
+    "pre-wrap",
+    "break-spaces",
+    "preserve",
+  ]);
+
+  // CSS white-space / white-space-collapse 中仅保留换行但折叠普通空格的取值
+  const PRESERVE_BREAKS_WHITE_SPACE = new Set(["pre-line", "preserve-breaks"]);
+
+  // 获取元素的 shadowRoot（支持 Firefox / Chrome 扩展 API 的 closed 模式）
+  function getOpenOrClosedShadowRoot(element) {
+    if (!element || element.nodeType !== 1) return null;
+    if (element.openOrClosedShadowRoot) {
+      return element.openOrClosedShadowRoot;
+    }
+    if (
+      typeof globalThis !== "undefined" &&
+      globalThis.chrome?.dom?.openOrClosedShadowRoot &&
+      element instanceof HTMLElement
+    ) {
+      try {
+        return globalThis.chrome.dom.openOrClosedShadowRoot(element);
+      } catch {
+        return element.shadowRoot || null;
+      }
+    }
+    return element.shadowRoot || null;
+  }
+
+  // 查找节点在 Shadow DOM 中实际分配到的 <slot>（兼容 open 与 closed 模式）
+  function findAssignedSlot(node) {
+    if (!node) return null;
+    if (node.assignedSlot) return node.assignedSlot;
+    const host = node.parentElement;
+    if (!host) return null;
+    const shadowRoot = getOpenOrClosedShadowRoot(host);
+    if (!shadowRoot) return null;
+    const slots = shadowRoot.querySelectorAll?.("slot");
+    if (!slots?.length) return null;
+    for (const slot of slots) {
+      if (
+        typeof slot.assignedNodes === "function" &&
+        slot.assignedNodes().includes(node)
+      ) {
+        return slot;
+      }
+    }
+    return null;
+  }
+
+  // 获取节点在扁平渲染树（flat tree）中的父元素：
+  // 文本或元素被分配到 Shadow DOM <slot>（含 closed 模式）时，样式继承来自实际插槽而非宿主元素。
+  function getFlatTreeParentElement(node) {
+    if (!node) return null;
+    const slot = findAssignedSlot(node);
+    if (slot) return slot;
+    if (node.parentElement) return node.parentElement;
+    const host = node.parentNode?.host;
+    return host?.nodeType === 1 ? host : null;
+  }
+
+  function resolveWhiteSpaceModeFromValue(value) {
+    const normalized = (value || "").trim().toLowerCase();
+    if (!normalized) return "";
+    const tokens = normalized.split(/\s+/);
+    if (tokens.some((token) => PRESERVE_ALL_WHITE_SPACE.has(token))) {
+      return "preserve";
+    }
+    if (tokens.some((token) => PRESERVE_BREAKS_WHITE_SPACE.has(token))) {
+      return "preserve-breaks";
+    }
+    return "collapse";
+  }
+
+  /**
+   * 获取元素在页面渲染时的空白折叠模式：
+   * - "preserve"：保留换行与普通空格（pre / pre-wrap / break-spaces）；
+   * - "preserve-breaks"：保留换行但折叠普通空格（pre-line）；
+   * - "collapse"：折叠换行与普通空格（normal / nowrap）。
+   * @param {Element|null} el
+   * @returns {"preserve" | "preserve-breaks" | "collapse"}
+   */
+  function getWhiteSpaceCollapseMode(el) {
+    let current = el;
+    while (current && current.nodeType === 1) {
+      const win = current.ownerDocument?.defaultView || window;
+      const style = win?.getComputedStyle?.(current);
+      if (style) {
+        const collapseMode = resolveWhiteSpaceModeFromValue(
+          style.whiteSpaceCollapse ||
+            style.getPropertyValue?.("white-space-collapse")
+        );
+        if (collapseMode) {
+          return collapseMode;
+        }
+
+        const whiteSpaceMode = resolveWhiteSpaceModeFromValue(style.whiteSpace);
+        if (whiteSpaceMode) {
+          return whiteSpaceMode;
+        }
+      }
+
+      // 计算样式为空时（如测试环境缺少 UA 默认样式表或未做 CSS 继承），
+      // 先按原生保留换行标签兜底，再沿 flat tree 向上查找祖先元素样式。
+      if (
+        ["PRE", "TEXTAREA", "XMP", "PLAINTEXT"].includes(
+          current.tagName?.toUpperCase()
+        )
+      ) {
+        return "preserve";
+      }
+      current = getFlatTreeParentElement(current);
+    }
+
+    return "collapse";
+  }
+
+  /**
+   * 判断元素在页面渲染时是否保留文本节点内的原始换行符。
+   * @param {Element|null} el
+   * @returns {boolean}
+   */
+  function preservesRenderedNewlines(el) {
+    return getWhiteSpaceCollapseMode(el) !== "collapse";
+  }
+
+  function getCachedWhiteSpaceMode(container, cache) {
+    if (!container) return "collapse";
+    if (cache?.has(container)) {
+      return cache.get(container);
+    }
+    const mode = getWhiteSpaceCollapseMode(container);
+    cache?.set(container, mode);
+    return mode;
+  }
+
+  /**
+   * 按页面实际渲染效果规范化文本节点中的换行符：
+   * - preserve（pre / pre-wrap / break-spaces）：保留 \n 与 \r\n，剥离不会换行的孤立 \r；
+   * - preserve-breaks（pre-line）：保留 \n 与 \r\n，将孤立 \r 按可折叠空白折叠为空格；
+   * - collapse（normal / nowrap）：将源码换行及相邻缩进空白折叠为单个空格（不破坏 &nbsp;）。
+   * @param {Text} textNode
+   * @param {Map<Element, string>} [cache]
+   * @returns {string}
+   */
+  function normalizeRenderedTextNode(textNode, cache) {
+    const text = textNode?.textContent || "";
+    if (!/[\r\n]/.test(text)) return text;
+
+    const container = getFlatTreeParentElement(textNode);
+    const mode = getCachedWhiteSpaceMode(container, cache);
+
+    if (mode === "preserve") {
+      return text.replace(/\r\n/g, "\n").replace(/\r/g, "");
+    }
+    if (mode === "preserve-breaks") {
+      return text.replace(/\r\n/g, "\n").replace(/[ \t\f]*\r+[ \t\f]*/g, " ");
+    }
+    return text.replace(/[ \t\f]*[\r\n][ \t\f\r\n]*/g, " ");
+  }
+
+  // 构造纯文本翻译请求（如悬停气泡）使用的可见文本：
+  // 按页面实际渲染效果折叠非保留换行，同时将显式 <br> 保留为换行符。
+  function getRenderedVisibleText(node, shouldSkipElement) {
+    if (!node || isInInlineHidden(node)) return "";
+    const parts = [];
+    const stack = [node];
+    const newlinePreserveCache = new Map();
+    let afterBr = false;
+
+    while (stack.length) {
+      const current = stack.pop();
+      if (isInlineHidden(current)) continue;
+      if (current.nodeType === 1 && current.tagName?.toUpperCase() === "BR") {
+        parts.push("\n");
+        afterBr = true;
+        continue;
+      }
+      if (current.nodeType === 1 && shouldSkipElement?.(current)) continue;
+      if (current.nodeType === 3) {
+        let text = normalizeRenderedTextNode(current, newlinePreserveCache);
+        // 显式 <br> 后紧跟的前导普通空格在 collapse / preserve-breaks（如 normal / pre-line）下会被浏览器折叠；
+        // 仅在 preserve（如 pre / pre-wrap / break-spaces）下保留可见缩进。
+        if (afterBr && text.startsWith(" ")) {
+          const container = getFlatTreeParentElement(current);
+          if (
+            getCachedWhiteSpaceMode(container, newlinePreserveCache) !==
+            "preserve"
+          ) {
+            text = text.replace(/^ +/, "");
+          }
+        }
+        if (text) {
+          parts.push(text);
+          afterBr = false;
+        }
+      } else {
+        const children = current.childNodes;
+        for (let i = children.length - 1; i >= 0; i--) stack.push(children[i]);
+      }
+    }
+    return parts.join("");
+  }
+
+  function getPreservedInlineAncestor(node, isPreservedInline) {
+    if (!isPreservedInline) return null;
+    let preserved = null;
+    for (let current = node; current; current = current.parentElement) {
+      if (current.nodeType === 1 && isPreservedInline(current))
+        preserved = current;
+    }
+    return preserved;
+  }
+
+  function visitTranslationTargets(root, options, visit) {
+    const {
+      autoScan,
+      selector,
+      ignoreSelector,
+      isBlock,
+      hasText,
+      wrapperClass,
+      isLinkBoundary,
+      isPreservedInline,
+      getLayout = getNodeLayout,
+    } = options;
+    const isHidden = (node) => getLayout(node) === "hidden";
+    if (
+      !root ||
+      ![1, 11].includes(root.nodeType) ||
+      isInInlineHidden(root, getLayout) ||
+      root.closest?.(ignoreSelector) ||
+      getPreservedInlineAncestor(root, isPreservedInline)
+    )
+      return;
+    if (autoScan === "false") {
+      if (!selector?.trim()) return;
+      if (root.matches?.(selector) || isLinkBoundary?.(root)) visit(root);
+      root.querySelectorAll(selector).forEach((node) => {
+        if (
+          !isInInlineHidden(node, getLayout) &&
+          !node.closest(ignoreSelector) &&
+          !getPreservedInlineAncestor(node, isPreservedInline)
+        )
+          visit(node);
+      });
+      return;
+    }
+    // An explicit stack also tolerates deeply nested dynamic pages.
+    const stack = [root];
+    const children = [];
+    while (stack.length) {
+      const node = stack.pop();
+      if (
+        isHidden(node) ||
+        node.matches?.(ignoreSelector) ||
+        isPreservedInline?.(node)
+      )
+        continue;
+      const text = hasText(node);
+      // Snapshot before visit can mutate the live DOM. With direct text, only
+      // block children need separate visits. Inline content stays in this unit.
+      children.length = 0;
+      for (
+        let child = node.firstElementChild;
+        child;
+        child = child.nextElementSibling
+      ) {
+        if (!isHidden(child) && (!text || isBlock(child))) children.push(child);
+      }
+      const linkBoundary = isLinkBoundary?.(node);
+      if (
+        !linkBoundary &&
+        !text &&
+        children.length === 1 &&
+        !isPreservedInline?.(children[0]) &&
+        !children[0].classList.contains(wrapperClass)
+      ) {
+        stack.push(children[0]);
+        continue;
+      }
+      const block = text ? children.length > 0 : children.some(isBlock);
+      if (linkBoundary || text || !block) visit(node);
+      if (block) {
+        for (let i = children.length - 1; i >= 0; i--) {
+          stack.push(children[i]);
+        }
+      }
+    }
+  }
+
+  function findPlainTextBreakIndex(text, limit) {
+    let breakIndex = -1;
+    const naturalBreakRegex = /(?:[。！？]+|[.?!]+(?=\s+|$)|\n+)/g;
+    let match;
+
+    while ((match = naturalBreakRegex.exec(text)) !== null) {
+      const candidate = match.index + match[0].length;
+      if (candidate > 0 && candidate <= limit) {
+        breakIndex = candidate;
+      }
+    }
+
+    if (breakIndex > Math.floor(limit * 0.4)) {
+      return breakIndex;
+    }
+
+    for (let i = limit; i > Math.floor(limit * 0.4); i--) {
+      if (/\s/.test(text[i - 1])) {
+        return i;
+      }
+    }
+
+    return limit;
+  }
+
+  function readPlainTextNewline(source, offset) {
+    let count = 0;
+    let nextOffset = offset;
+
+    while (nextOffset < source.length) {
+      const char = source[nextOffset];
+      if (char === "\r") {
+        count++;
+        nextOffset += source[nextOffset + 1] === "\n" ? 2 : 1;
+      } else if (char === "\n") {
+        count++;
+        nextOffset++;
+      } else {
+        break;
+      }
+    }
+
+    return count ? { count, nextOffset } : null;
+  }
+
+  function findPlainTextLineEnd(source, offset, limit) {
+    // One extra character distinguishes a period inside a word from a sentence end.
+    const scanEnd = Math.min(source.length, offset + limit + 1);
+    let cursor = offset;
+
+    while (cursor < scanEnd) {
+      const char = source[cursor];
+      if (char === "\r" || char === "\n") break;
+      cursor++;
+    }
+
+    return cursor;
+  }
+
+  function readNextPlainTextChunk(source, offset, limit) {
+    if (offset >= source.length) return null;
+
+    const newline = readPlainTextNewline(source, offset);
+    if (newline) {
+      return {
+        type: "break",
+        // The first newline ends the current line. Only extra newlines add blank lines.
+        count: Math.max(0, newline.count - 1),
+        nextOffset: newline.nextOffset,
+      };
+    }
+
+    const lineEnd = findPlainTextLineEnd(source, offset, limit);
+    const lineLength = lineEnd - offset;
+
+    if (lineLength <= limit) {
+      return {
+        type: "text",
+        value: source.slice(offset, lineEnd),
+        nextOffset: lineEnd,
+      };
+    }
+
+    const splitIndex = findPlainTextBreakIndex(
+      source.slice(offset, lineEnd),
+      limit
+    );
+
+    return {
+      type: "text",
+      value: source.slice(offset, offset + splitIndex),
+      nextOffset: offset + splitIndex,
+    };
+  }
+
+  globalThis.kissTargets = { getNodeLayout, getRenderedVisibleText, visitTranslationTargets, readNextPlainTextChunk };
+})();
